@@ -114,31 +114,30 @@ if __name__ == "__main__":
     import time
     
     R = jnp.array([[0.0, 0.0, 0.0]])
-    batch_size = 3
     n_elec = 2
-    n_iters = 100
+    n_iters = 50
+    batch_sizes = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
 
-    # Initial call to trigger JIT compilation
-    r_init = jax.random.normal(jax.random.PRNGKey(0), (batch_size, n_elec, 3))
-    get_psi_value(R, r_init)
-    get_psi_grad(R, r_init)
-    get_psi_laplacian(R, r_init)
-    print("JIT compilation complete.")
+    print(f"{'Batch Size':>12} | {'Avg Time (ms)':>15} | {'Time per Sample (ms)':>20}")
+    print("-" * 52)
 
-    # Benchmark loop
-    times = []
-    for i in range(n_iters):
-        # Generate random sensible coordinates
-        r_batch = jax.random.uniform(jax.random.PRNGKey(i), (batch_size, n_elec, 3), minval=-1.0, maxval=1.0)
-        
-        start = time.time()
-        _ = get_psi_value(R, r_batch)
-        _ = get_psi_grad(R, r_batch)
-        _ = get_psi_laplacian(R, r_batch)
-        # Ensure JAX has finished execution before stopping timer
-        jax.block_until_ready(_) 
-        times.append(time.time() - start)
+    for b_size in batch_sizes:
+        # Trigger JIT compilation for this specific batch size
+        r_init = jax.random.normal(jax.random.PRNGKey(0), (b_size, n_elec, 3))
+        get_psi_value(R, r_init)
+        get_psi_grad(R, r_init)
+        get_psi_laplacian(R, r_init)
 
-    avg_time = jnp.mean(jnp.array(times))
-    print(f"Average evaluation time over {n_iters} iterations: {avg_time:.6f}s")
-    print(f"Stable per-batch cost: {avg_time * 1000:.3f}ms")
+        times = []
+        for i in range(n_iters):
+            r_batch = jax.random.uniform(jax.random.PRNGKey(i), (b_size, n_elec, 3), minval=-1.0, maxval=1.0)
+            
+            start = time.time()
+            _ = get_psi_value(R, r_batch)
+            _ = get_psi_grad(R, r_batch)
+            _ = get_psi_laplacian(R, r_batch)
+            jax.block_until_ready(_) 
+            times.append(time.time() - start)
+
+        avg_time = jnp.mean(jnp.array(times))
+        print(f"{b_size:12d} | {avg_time * 1000:15.3f} | {avg_time * 1000 / b_size:20.3f}")
