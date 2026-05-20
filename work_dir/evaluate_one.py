@@ -64,6 +64,16 @@ step, train_state = CheckpointStore.load(Path(checkpoint_path))
 
 params = train_state.params
 
+# If the model was trained with pmap, params will have a leading device dimension.
+# We need to remove it for single-device inference.
+# We check if the first leaf of the params pytree has more dimensions than expected.
+# A common way to handle this is to take the first element of the device dimension.
+first_leaf = jax.tree_util.tree_leaves(params)[0]
+if first_leaf.ndim > 0:
+    # This assumes the parameters are replicated across devices.
+    # We use tree_map to index into the first device for all parameters.
+    params = jax.tree_util.tree_map(lambda x: x[0] if x.ndim > 0 else x, params)
+
 
 
 # ==========================================
