@@ -137,7 +137,8 @@ if __name__ == "__main__":
             _ = get_psi_grad(R, r_batch)
             _ = get_psi_laplacian(R, r_batch)
             jax.block_until_ready(_) 
-            times.append(time.time() - start)
+            if i >= 10:
+                times.append(time.time() - start)
 
         avg_time = jnp.mean(jnp.array(times))
         print(f"{b_size:12d} | {avg_time * 1000:15.3f} | {avg_time * 1000 / b_size:20.3f}")
