@@ -2,10 +2,11 @@ import os
 
 import deepqmc
 import jax
+import jax_dataclasses as jdc
+from deepqmc.physics import laplacian
 
 import jax.numpy as jnp
 
-import deepqmc
 import haiku as hk
 
 from pathlib import Path
@@ -126,33 +127,43 @@ def get_psi_value(nuclear_coords, electron_coords, mol_idx=0):
 
 
 def get_psi_grad(nuclear_coords, electron_coords, mol_idx=0):
-    def psi_scalar(r_coords):
-        phys_conf = PhysicalConfiguration(
-            R=jnp.array(nuclear_coords),
-            r=r_coords,
-            mol_idx=jnp.array([mol_idx])
-        )
-        psi = ansatz.apply(params, phys_conf)
-        return psi.sign * jnp.exp(psi.log)
+    phys_conf = PhysicalConfiguration(
+        R=jnp.array(nuclear_coords),
+        r=jnp.array(electron_coords),
+        mol_idx=jnp.array([mol_idx])
+    )
+    
+    def log_psi_fn(r):
+        return ansatz.apply(params, jdc.replace(phys_conf, r=r.reshape(-1, 3))).log
 
-    return jax.grad(psi_scalar)(jnp.array(electron_coords))
+    # laplacian() returns (lap_log_psi, quantum_force)
+    # quantum_force is -grad(log_psi)
+    _, quantum_force = laplacian(log_psi_fn)(phys_conf.r.flatten())
+    
+    # To get grad(psi), we use grad(psi) = psi * grad(log_psi)
+    psi_val = get_psi_value(nuclear_coords, electron_coords, mol_idx)
+    return -psi_val * quantum_force.reshape(-1, 3)
 
 
 def get_psi_laplacian(nuclear_coords, electron_coords, mol_idx=0):
-    def psi_scalar(r_coords):
-        phys_conf = PhysicalConfiguration(
-            R=jnp.array(nuclear_coords),
-            r=r_coords,
-            mol_idx=jnp.array([mol_idx])
-        )
-        psi = ansatz.apply(params, phys_conf)
-        return psi.sign * jnp.exp(psi.log)
+    phys_conf = PhysicalConfiguration(
+        R=jnp.array(nuclear_coords),
+        r=jnp.array(electron_coords),
+        mol_idx=jnp.array([mol_idx])
+    )
+    
+    def log_psi_fn(r):
+        return ansatz.apply(params, jdc.replace(phys_conf, r=r.reshape(-1, 3))).log
 
-    hessian = jax.hessian(psi_scalar)(jnp.array(electron_coords))
-    # The Laplacian is the trace of the Hessian for each electron
-    # hessian shape: (n_elec, n_elec, 3, 3)
-    # We want sum_{i, mu} H[i, i, mu, mu]
-    return jnp.trace(hessian, axis1=2, axis2=3).diagonal()
+    lap_log_psi, _ = laplacian(log_psi_fn)(phys_conf.r.flatten())
+    
+    # lap(psi) = psi * (lap(log_psi) + |grad(log_psi)|^2)
+    # quantum_force is -grad(log_psi)
+    _, quantum_force = laplacian(log_psi_fn)(phys_conf.r.flatten())
+    grad_log_psi_sq = jnp.sum(quantum_force**2, axis=-1).reshape(-1)
+    
+    psi_val = get_psi_value(nuclear_coords, electron_coords, mol_idx)
+    return psi_val * (lap_log_psi + grad_log_psi_sq)
 
 
 # Example usage:
