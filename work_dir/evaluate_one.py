@@ -64,15 +64,14 @@ step, train_state = CheckpointStore.load(Path(checkpoint_path))
 
 params = train_state.params
 
-# If the model was trained with pmap, params will have leading device dimensions.
-# We need to remove all leading dimensions of size 1 to ensure compatibility 
-# with single-device inference.
-def remove_leading_ones(x):
-    while hasattr(x, 'ndim') and x.ndim > 0 and x.shape[0] == 1:
-        x = x[0]
+# Remove the first two dimensions (e.g., pmap device dimensions) 
+# to ensure compatibility with single-device inference.
+def drop_first_two_dims(x):
+    if hasattr(x, 'ndim') and x.ndim >= 2:
+        return x[0, 0]
     return x
 
-params = jax.tree_util.tree_map(remove_leading_ones, params)
+params = jax.tree_util.tree_map(drop_first_two_dims, params)
 
 
 
