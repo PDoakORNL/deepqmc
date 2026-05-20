@@ -64,6 +64,26 @@ step, train_state = CheckpointStore.load(Path(checkpoint_path))
 
 params = train_state.params
 
+# --- VERIFICATION STEP ---
+# Check if the first dimension is replicated across devices
+def check_replication(x):
+    if hasattr(x, 'ndim') and x.ndim > 0 and x.shape[0] > 1:
+        # Compare the first slice with the second slice
+        return jnp.array_equal(x[0], x[1])
+    return True
+
+is_replicated = jax.tree_util.tree_reduce(
+    lambda acc, x: acc and check_replication(x), 
+    params, 
+    initializer=True
+)
+
+if is_replicated:
+    print("Verification: Parameters are REPLICATED. Dropping device dimensions is safe.")
+else:
+    print("WARNING: Parameters are SHARDED. Dropping dimensions will corrupt the model!")
+# -------------------------
+
 # Remove the first two dimensions (e.g., pmap device dimensions) 
 # to ensure compatibility with single-device inference.
 def drop_first_two_dims(x):
