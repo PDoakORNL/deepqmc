@@ -1,4 +1,5 @@
 import os
+import deepqmc
 import jax
 import jax_dataclasses as jdc
 from deepqmc.physics import laplacian
@@ -63,7 +64,7 @@ def get_psi_value(nuclear_coords, electron_coords, mol_idx=0):
 def get_psi_grad(nuclear_coords, electron_coords, mol_idx=0):
     # electron_coords shape: (batch, n_elec, 3)
     electron_coords = jnp.array(electron_coords)
-    
+
     def single_grad(r_single):
         phys_conf = PhysicalConfiguration(
             R=jnp.array(nuclear_coords),
@@ -72,13 +73,13 @@ def get_psi_grad(nuclear_coords, electron_coords, mol_idx=0):
         )
         def log_psi_fn(r_flat):
             return ansatz.apply(params, jdc.replace(phys_conf, r=r_flat.reshape(-1, 3))).log
-        
+
         _, quantum_force = laplacian(log_psi_fn)(r_single.flatten())
         return -quantum_force # returns grad(log_psi)
 
     grad_log_psi_batch = jax.vmap(single_grad)(electron_coords)
     psi_vals = get_psi_value(nuclear_coords, electron_coords, mol_idx)
-    
+
     return psi_vals[:, None] * grad_log_psi_batch.reshape(electron_coords.shape[0], -1, 3)
 
 def get_psi_laplacian(nuclear_coords, electron_coords, mol_idx=0):
@@ -93,14 +94,14 @@ def get_psi_laplacian(nuclear_coords, electron_coords, mol_idx=0):
         )
         def log_psi_fn(r_flat):
             return ansatz.apply(params, jdc.replace(phys_conf, r=r_flat.reshape(-1, 3))).log
-        
+
         lap_log_psi, quantum_force = laplacian(log_psi_fn)(r_single.flatten())
         grad_log_psi_sq = jnp.sum(quantum_force**2)
         return lap_log_psi + grad_log_psi_sq
 
     lap_sum_batch = jax.vmap(single_lap)(electron_coords)
     psi_vals = get_psi_value(nuclear_coords, electron_coords, mol_idx)
-    
+
     return psi_vals * lap_sum_batch
 
 # ==========================================
@@ -115,7 +116,7 @@ if __name__ == "__main__":
         [[0.2, 0.0, 0.0], [0.0, 0.2, 0.0]],
         [[0.0, 0.1, 0.0], [0.0, -0.1, 0.0]]
     ]
-    
+
     values = get_psi_value(R, r_batch)
     grads = get_psi_grad(R, r_batch)
     laplacians = get_psi_laplacian(R, r_batch)
