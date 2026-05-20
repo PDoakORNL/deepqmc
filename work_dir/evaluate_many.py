@@ -80,7 +80,7 @@ def get_psi_grad(nuclear_coords, electron_coords, mol_idx=0):
     grad_log_psi_batch = jax.vmap(single_grad)(electron_coords)
     psi_vals = get_psi_value(nuclear_coords, electron_coords, mol_idx)
 
-    return psi_vals[:, None] * grad_log_psi_batch.reshape(electron_coords.shape[0], -1, 3)
+    return psi_vals[:, None, None] * grad_log_psi_batch.reshape(electron_coords.shape[0], -1, 3)
 
 def get_psi_laplacian(nuclear_coords, electron_coords, mol_idx=0):
     # electron_coords shape: (batch, n_elec, 3)
