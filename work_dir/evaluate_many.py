@@ -122,5 +122,5 @@ if __name__ == "__main__":
     laplacians = get_psi_laplacian(R, r_batch)
 
     print(f"Wavefunction values:\n{values}")
-    print(f"Gradients shape: {grads.shape}")
+    print(f"Gradients:\n{grads}")
     print(f"Laplacians:\n{laplacians}")
