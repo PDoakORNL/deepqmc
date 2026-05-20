@@ -58,7 +58,7 @@ def get_psi_value(nuclear_coords, electron_coords, mol_idx=0):
         mol_idx=jnp.full((batch_size,), mol_idx)
     )
 
-    psi = ansatz.apply(params, phys_conf)
+    psi = jax.vmap(lambda pc: ansatz.apply(params, pc))(phys_conf)
     return psi.sign * jnp.exp(psi.log)
 
 def get_psi_grad(nuclear_coords, electron_coords, mol_idx=0):
