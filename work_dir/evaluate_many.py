@@ -47,6 +47,7 @@ params = jax.tree_util.tree_map(drop_first_two_dims, params)
 # 3. BATCHED INFERENCE FUNCTIONS
 # ==========================================
 
+@jax.jit
 def get_psi_value(nuclear_coords, electron_coords, mol_idx=0):
     # electron_coords shape: (batch, n_elec, 3)
     electron_coords = jnp.array(electron_coords)
@@ -61,6 +62,7 @@ def get_psi_value(nuclear_coords, electron_coords, mol_idx=0):
     psi = jax.vmap(lambda pc: ansatz.apply(params, pc))(phys_conf)
     return psi.sign * jnp.exp(psi.log)
 
+@jax.jit
 def get_psi_grad(nuclear_coords, electron_coords, mol_idx=0):
     # electron_coords shape: (batch, n_elec, 3)
     electron_coords = jnp.array(electron_coords)
@@ -82,6 +84,7 @@ def get_psi_grad(nuclear_coords, electron_coords, mol_idx=0):
 
     return psi_vals[:, None, None] * grad_log_psi_batch.reshape(electron_coords.shape[0], -1, 3)
 
+@jax.jit
 def get_psi_laplacian(nuclear_coords, electron_coords, mol_idx=0):
     # electron_coords shape: (batch, n_elec, 3)
     electron_coords = jnp.array(electron_coords)
@@ -117,10 +120,22 @@ if __name__ == "__main__":
         [[0.0, 0.1, 0.0], [0.0, -0.1, 0.0]]
     ]
 
-    values = get_psi_value(R, r_batch)
-    grads = get_psi_grad(R, r_batch)
-    laplacians = get_psi_laplacian(R, r_batch)
+    import time
 
-    print(f"Wavefunction values:\n{values}")
+    # First call (includes compilation)
+    start = time.time()
+    values = get_psi_value(jnp.array(R), jnp.array(r_batch))
+    grads = get_psi_grad(jnp.array(R), jnp.array(r_batch))
+    laplacians = get_psi_laplacian(jnp.array(R), jnp.array(r_batch))
+    print(f"First call (compilation) time: {time.time() - start:.4f}s")
+
+    # Second call (pure execution)
+    start = time.time()
+    values = get_psi_value(jnp.array(R), jnp.array(r_batch))
+    grads = get_psi_grad(jnp.array(R), jnp.array(r_batch))
+    laplacians = get_psi_laplacian(jnp.array(R), jnp.array(r_batch))
+    print(f"Second call (execution) time: {time.time() - start:.4f}s")
+
+    print(f"\nWavefunction values:\n{values}")
     print(f"Gradients:\n{grads}")
     print(f"Laplacians:\n{laplacians}")
