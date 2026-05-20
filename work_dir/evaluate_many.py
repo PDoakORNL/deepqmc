@@ -108,34 +108,37 @@ def get_psi_laplacian(nuclear_coords, electron_coords, mol_idx=0):
     return psi_vals * lap_sum_batch
 
 # ==========================================
-# 4. EXAMPLE USAGE
+# 4. BENCHMARKING
 # ==========================================
 if __name__ == "__main__":
-    R = [[0.0, 0.0, 0.0]]
-
-    # Batch of 3 configurations, each with 2 electrons
-    r_batch = [
-        [[0.1, 0.1, 0.1], [-0.1, -0.1, -0.1]],
-        [[0.2, 0.0, 0.0], [0.0, 0.2, 0.0]],
-        [[0.0, 0.1, 0.0], [0.0, -0.1, 0.0]]
-    ]
-
     import time
+    
+    R = jnp.array([[0.0, 0.0, 0.0]])
+    batch_size = 3
+    n_elec = 2
+    n_iters = 100
 
-    # First call (includes compilation)
-    start = time.time()
-    values = get_psi_value(jnp.array(R), jnp.array(r_batch))
-    grads = get_psi_grad(jnp.array(R), jnp.array(r_batch))
-    laplacians = get_psi_laplacian(jnp.array(R), jnp.array(r_batch))
-    print(f"First call (compilation) time: {time.time() - start:.4f}s")
+    # Initial call to trigger JIT compilation
+    r_init = jax.random.normal(jax.random.PRNGKey(0), (batch_size, n_elec, 3))
+    get_psi_value(R, r_init)
+    get_psi_grad(R, r_init)
+    get_psi_laplacian(R, r_init)
+    print("JIT compilation complete.")
 
-    # Second call (pure execution)
-    start = time.time()
-    values = get_psi_value(jnp.array(R), jnp.array(r_batch))
-    grads = get_psi_grad(jnp.array(R), jnp.array(r_batch))
-    laplacians = get_psi_laplacian(jnp.array(R), jnp.array(r_batch))
-    print(f"Second call (execution) time: {time.time() - start:.4f}s")
+    # Benchmark loop
+    times = []
+    for i in range(n_iters):
+        # Generate random sensible coordinates
+        r_batch = jax.random.uniform(jax.random.PRNGKey(i), (batch_size, n_elec, 3), minval=-1.0, maxval=1.0)
+        
+        start = time.time()
+        _ = get_psi_value(R, r_batch)
+        _ = get_psi_grad(R, r_batch)
+        _ = get_psi_laplacian(R, r_batch)
+        # Ensure JAX has finished execution before stopping timer
+        jax.block_until_ready(_) 
+        times.append(time.time() - start)
 
-    print(f"\nWavefunction values:\n{values}")
-    print(f"Gradients:\n{grads}")
-    print(f"Laplacians:\n{laplacians}")
+    avg_time = jnp.mean(jnp.array(times))
+    print(f"Average evaluation time over {n_iters} iterations: {avg_time:.6f}s")
+    print(f"Stable per-batch cost: {avg_time * 1000:.3f}ms")
