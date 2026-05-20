@@ -125,11 +125,44 @@ def get_psi_value(nuclear_coords, electron_coords, mol_idx=0):
     return psi.sign * jnp.exp(psi.log)
 
 
+def get_psi_grad(nuclear_coords, electron_coords, mol_idx=0):
+    def psi_scalar(r_coords):
+        phys_conf = PhysicalConfiguration(
+            R=jnp.array(nuclear_coords),
+            r=r_coords,
+            mol_idx=jnp.array([mol_idx])
+        )
+        psi = ansatz.apply(params, phys_conf)
+        return psi.sign * jnp.exp(psi.log)
+
+    return jax.grad(psi_scalar)(jnp.array(electron_coords))
+
+
+def get_psi_laplacian(nuclear_coords, electron_coords, mol_idx=0):
+    def psi_scalar(r_coords):
+        phys_conf = PhysicalConfiguration(
+            R=jnp.array(nuclear_coords),
+            r=r_coords,
+            mol_idx=jnp.array([mol_idx])
+        )
+        psi = ansatz.apply(params, phys_conf)
+        return psi.sign * jnp.exp(psi.log)
+
+    hessian = jax.hessian(psi_scalar)(jnp.array(electron_coords))
+    # The Laplacian is the trace of the Hessian for each electron
+    # hessian shape: (n_elec, n_elec, 3, 3)
+    # We want sum_{i, mu} H[i, i, mu, mu]
+    return jnp.trace(hessian, axis1=2, axis2=3).diagonal()
+
 
 # Example usage:
 R = [[0.0, 0.0, 0.0]]
 
 r = [[0.1, 0.1, 0.1], [-0.1, -0.1, -0.1]]
 value = get_psi_value(R, r)
+grad = get_psi_grad(R, r)
+laplacian = get_psi_laplacian(R, r)
 
 print(f"Wavefunction value: {value}")
+print(f"Gradient:\n{grad}")
+print(f"Laplacian: {laplacian}")
