@@ -1,6 +1,8 @@
 #include "DeepQMCWaveFunction.hpp"
 
+extern "C" {
 #include <Python.h>
+}
 
 #include <cstddef>
 #include <stdexcept>

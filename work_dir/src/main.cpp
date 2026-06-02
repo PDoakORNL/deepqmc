@@ -3,7 +3,9 @@
 #include <string>
 #include <vector>
 
+extern "C" {
 #include <Python.h>
+}
 
 #include "DeepQMCWaveFunction.hpp"
 
