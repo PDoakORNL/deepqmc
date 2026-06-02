@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-struct PyObject;
+typedef struct _object PyObject;
 
 class DeepQMCWaveFunction {
  public:
