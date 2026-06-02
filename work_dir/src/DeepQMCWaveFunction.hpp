@@ -35,11 +35,12 @@ class DeepQMCWaveFunction {
                                      int batch_size,
                                      int n_elec) const;
 
+  static std::size_t expected_electron_size(int batch_size, int n_elec);
+
  private:
   std::string model_path_;
   PyObject* python_module_ = nullptr;
   PyObject* python_class_ = nullptr;
   PyObject* python_instance_ = nullptr;
 
-  static std::size_t expected_electron_size(int batch_size, int n_elec);
 };
