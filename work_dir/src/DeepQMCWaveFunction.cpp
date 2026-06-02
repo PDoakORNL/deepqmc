@@ -93,15 +93,33 @@ std::vector<double> DeepQMCWaveFunction::evaluate_many(const std::vector<double>
                                                        int batch_size,
                                                        int n_elec) const {
   validate_batch_shape(electron_coords, batch_size, n_elec);
-  (void)nuclear_coords;
-  (void)mol_idx;
-  PyObject* result = PyObject_CallMethod(python_instance_, "evaluate_many", "OiOOii", Py_None, Py_None, Py_None, batch_size, n_elec);
+
+  PyObject* py_nuclear = PyList_New(nuclear_coords.size());
+  for (size_t i = 0; i < nuclear_coords.size(); ++i) PyList_SetItem(py_nuclear, i, PyFloat_FromDouble(nuclear_coords[i]));
+
+  PyObject* py_electrons = PyList_New(electron_coords.size());
+  for (size_t i = 0; i < electron_coords.size(); ++i) PyList_SetItem(py_electrons, i, PyFloat_FromDouble(electron_coords[i]));
+
+  PyObject* result = PyObject_CallMethod(python_instance_, "evaluate_many", "O O i i i", 
+                                        py_nuclear, py_electrons, PyLong_FromLong(mol_idx), 
+                                        PyLong_FromLong(batch_size), PyLong_FromLong(n_elec));
+  
+  Py_DECREF(py_nuclear);
+  Py_DECREF(py_electrons);
+
   if (result == nullptr) {
     PyErr_Print();
     throw std::runtime_error("evaluate_many call failed");
   }
+
+  std::vector<double> out;
+  if (PyList_Check(result)) {
+    for (Py_ssize_t i = 0; i < PyList_Size(result); ++i) {
+      out.push_back(PyFloat_AsDouble(PyList_GetItem(result, i)));
+    }
+  }
   Py_DECREF(result);
-  return std::vector<double>(static_cast<std::size_t>(batch_size), 0.0);
+  return out;
 }
 
 std::vector<double> DeepQMCWaveFunction::gradient_many(const std::vector<double>& nuclear_coords,
@@ -110,9 +128,33 @@ std::vector<double> DeepQMCWaveFunction::gradient_many(const std::vector<double>
                                                         int batch_size,
                                                         int n_elec) const {
   validate_batch_shape(electron_coords, batch_size, n_elec);
-  (void)nuclear_coords;
-  (void)mol_idx;
-  return std::vector<double>(static_cast<std::size_t>(batch_size), static_cast<double>(n_elec));
+
+  PyObject* py_nuclear = PyList_New(nuclear_coords.size());
+  for (size_t i = 0; i < nuclear_coords.size(); ++i) PyList_SetItem(py_nuclear, i, PyFloat_FromDouble(nuclear_coords[i]));
+
+  PyObject* py_electrons = PyList_New(electron_coords.size());
+  for (size_t i = 0; i < electron_coords.size(); ++i) PyList_SetItem(py_electrons, i, PyFloat_FromDouble(electron_coords[i]));
+
+  PyObject* result = PyObject_CallMethod(python_instance_, "gradient_many", "O O i i i", 
+                                        py_nuclear, py_electrons, PyLong_FromLong(mol_idx), 
+                                        PyLong_FromLong(batch_size), PyLong_FromLong(n_elec));
+  
+  Py_DECREF(py_nuclear);
+  Py_DECREF(py_electrons);
+
+  if (result == nullptr) {
+    PyErr_Print();
+    throw std::runtime_error("gradient_many call failed");
+  }
+
+  std::vector<double> out;
+  if (PyList_Check(result)) {
+    for (Py_ssize_t i = 0; i < PyList_Size(result); ++i) {
+      out.push_back(PyFloat_AsDouble(PyList_GetItem(result, i)));
+    }
+  }
+  Py_DECREF(result);
+  return out;
 }
 
 std::vector<double> DeepQMCWaveFunction::laplacian_many(const std::vector<double>& nuclear_coords,
@@ -121,7 +163,31 @@ std::vector<double> DeepQMCWaveFunction::laplacian_many(const std::vector<double
                                                          int batch_size,
                                                          int n_elec) const {
   validate_batch_shape(electron_coords, batch_size, n_elec);
-  (void)nuclear_coords;
-  (void)mol_idx;
-  return std::vector<double>(static_cast<std::size_t>(batch_size), model_path_.empty() ? 0.0 : 1.0);
+
+  PyObject* py_nuclear = PyList_New(nuclear_coords.size());
+  for (size_t i = 0; i < nuclear_coords.size(); ++i) PyList_SetItem(py_nuclear, i, PyFloat_FromDouble(nuclear_coords[i]));
+
+  PyObject* py_electrons = PyList_New(electron_coords.size());
+  for (size_t i = 0; i < electron_coords.size(); ++i) PyList_SetItem(py_electrons, i, PyFloat_FromDouble(electron_coords[i]));
+
+  PyObject* result = PyObject_CallMethod(python_instance_, "laplacian_many", "O O i i i", 
+                                        py_nuclear, py_electrons, PyLong_FromLong(mol_idx), 
+                                        PyLong_FromLong(batch_size), PyLong_FromLong(n_elec));
+  
+  Py_DECREF(py_nuclear);
+  Py_DECREF(py_electrons);
+
+  if (result == nullptr) {
+    PyErr_Print();
+    throw std::runtime_error("laplacian_many call failed");
+  }
+
+  std::vector<double> out;
+  if (PyList_Check(result)) {
+    for (Py_ssize_t i = 0; i < PyList_Size(result); ++i) {
+      out.push_back(PyFloat_AsDouble(PyList_GetItem(result, i)));
+    }
+  }
+  Py_DECREF(result);
+  return out;
 }
