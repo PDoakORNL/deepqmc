@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 
+#include <Python.h>
+
 #include "DeepQMCWaveFunction.hpp"
 
 namespace {
@@ -41,6 +43,8 @@ void print_row(int batch_size, double value, const char* label) {
 }  // namespace
 
 int main() {
+  Py_Initialize();
+
   const std::string model_path = parse_or<std::string>("DEEPMQ_MODEL_PATH", "runs/02/training/chkpt-10000.pt");
   const int n_elec = parse_or<int>("DEEPMQ_N_ELEC", 2);
   const int batch_size = parse_or<int>("DEEPMQ_BATCH_SIZE", 8);
@@ -58,5 +62,6 @@ int main() {
   print_row(batch_size, static_cast<double>(grad.size()), "grad size");
   print_row(batch_size, static_cast<double>(lap.size()), "lap size");
 
+  Py_Finalize();
   return 0;
 }
