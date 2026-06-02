@@ -100,7 +100,7 @@ std::vector<double> DeepQMCWaveFunction::evaluate_many(const std::vector<double>
   PyObject* py_electrons = PyList_New(electron_coords.size());
   for (size_t i = 0; i < electron_coords.size(); ++i) PyList_SetItem(py_electrons, i, PyFloat_FromDouble(electron_coords[i]));
 
-  PyObject* result = PyObject_CallMethod(python_instance_, "evaluate_many", "O O i i i", 
+  PyObject* result = PyObject_CallMethod(python_instance_, "evaluate_many", "O O O O O", 
                                         py_nuclear, py_electrons, PyLong_FromLong(mol_idx), 
                                         PyLong_FromLong(batch_size), PyLong_FromLong(n_elec));
   
@@ -135,7 +135,7 @@ std::vector<double> DeepQMCWaveFunction::gradient_many(const std::vector<double>
   PyObject* py_electrons = PyList_New(electron_coords.size());
   for (size_t i = 0; i < electron_coords.size(); ++i) PyList_SetItem(py_electrons, i, PyFloat_FromDouble(electron_coords[i]));
 
-  PyObject* result = PyObject_CallMethod(python_instance_, "gradient_many", "O O i i i", 
+  PyObject* result = PyObject_CallMethod(python_instance_, "gradient_many", "O O O O O", 
                                         py_nuclear, py_electrons, PyLong_FromLong(mol_idx), 
                                         PyLong_FromLong(batch_size), PyLong_FromLong(n_elec));
   
@@ -170,7 +170,7 @@ std::vector<double> DeepQMCWaveFunction::laplacian_many(const std::vector<double
   PyObject* py_electrons = PyList_New(electron_coords.size());
   for (size_t i = 0; i < electron_coords.size(); ++i) PyList_SetItem(py_electrons, i, PyFloat_FromDouble(electron_coords[i]));
 
-  PyObject* result = PyObject_CallMethod(python_instance_, "laplacian_many", "O O i i i", 
+  PyObject* result = PyObject_CallMethod(python_instance_, "laplacian_many", "O O O O O", 
                                         py_nuclear, py_electrons, PyLong_FromLong(mol_idx), 
                                         PyLong_FromLong(batch_size), PyLong_FromLong(n_elec));
   
