@@ -1,11 +1,13 @@
 import os
+# it is not an accident that deepqmc is imported before jax, there is
+# an initialization issue here, leave this alone and don't reorder it
+import deepqmc
 import jax
 import jax.numpy as jnp
 import jax_dataclasses as jdc
 from pathlib import Path
 from hydra import compose, initialize_config_dir
 from hydra.utils import instantiate
-import deepqmc
 from deepqmc.app import instantiate_ansatz
 from deepqmc.molecule import Molecule
 from deepqmc.hamil import MolecularHamiltonian
@@ -24,7 +26,7 @@ class DeepQMCInferBridge:
         config_dir = os.path.join(deepqmc_dir, 'conf/ansatz')
         with initialize_config_dir(version_base=None, config_dir=config_dir):
             cfg = compose(config_name='default')
-        
+
         _ansatz = instantiate(cfg, _recursive_=True, _convert_='all')
         self.ansatz = instantiate_ansatz(self.H, _ansatz)
 
@@ -58,7 +60,7 @@ class DeepQMCInferBridge:
 
     def gradient_many(self, nuclear_coords, electron_coords, mol_idx, batch_size, n_elec):
         electron_coords_arr = jnp.array(electron_coords).reshape(batch_size, n_elec, 3)
-        
+
         def single_grad(r_single):
             phys_conf = PhysicalConfiguration(
                 R=jnp.array(nuclear_coords),
@@ -73,7 +75,7 @@ class DeepQMCInferBridge:
         grad_log_psi_batch = jax.vmap(single_grad)(electron_coords_arr)
         psi_vals = self.evaluate_many(nuclear_coords, electron_coords, mol_idx, batch_size, n_elec)
         psi_vals = jnp.array(psi_vals)
-        
+
         res = psi_vals[:, None, None] * grad_log_psi_batch
         return jnp.array(res).flatten().tolist()
 
